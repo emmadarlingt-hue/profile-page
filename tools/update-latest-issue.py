@@ -60,16 +60,13 @@ ISSUE_FILE = re.compile(r"(\d{3,})-([a-z0-9-]+)\.json")
 
 # ---------- The release calendar ----------
 # Copied from promptwrought-site/tools/build-lexicon.py, where the same
-# numbers drive its publish guard. Change both together: nothing checks
-# that they still agree. Issue 1 is ISO week 31, so issue N is week N + 30,
-# and it goes out at 13:31 London time on that week's Tuesday.
-VOLUME_YEAR = 2026
-FIRST_ISSUE_WEEK = 31
-TOTAL_WEEKS = 53                   # 2026 has 53 ISO weeks; the volume stops there
-TUESDAY = 2                        # in ISO numbering Monday is 1
+# facts drive its publish guard. Change both together: nothing checks
+# that they still agree. Issue 1 went out on Tuesday 28 July 2026 and one
+# follows every week at 13:31 London time, so an issue's number alone
+# gives its date, across the end of any year.
+FIRST_RELEASE = date(2026, 7, 28)
 RELEASE_TIME = clock_time(13, 31)  # the Substack send, to the minute
 LONDON = ZoneInfo("Europe/London")
-LAST_ISSUE = TOTAL_WEEKS - FIRST_ISSUE_WEEK + 1   # 23: the volume's last issue
 
 LATE_WINDOW = timedelta(hours=24)  # how long a missing file counts as "late"
 MAX_LISTING = 1000                 # GitHub lists at most this many files
@@ -245,18 +242,14 @@ def read_issue(source, name):
 
 
 def release_moment(number):
-    """When issue `number` goes out to subscribers: 13:31 London time on
-    the Tuesday of ISO week number + 30 of VOLUME_YEAR, as an aware
-    datetime. Issue 10 is week 40, so Tuesday 29 Sep 2026 at 13:31.
+    """When issue `number` goes out to subscribers: 13:31 London time,
+    one week after the issue before it, as an aware datetime. Issue 10 is
+    nine weeks after issue 1, so Tuesday 29 Sep 2026 at 13:31.
 
-    Raises CheckFailed if the week falls outside the volume (weeks 1 to
-    TOTAL_WEEKS): a second year needs its own VOLUME_YEAR, here and in
-    promptwrought-site."""
-    week = number + FIRST_ISSUE_WEEK - 1
-    if not 1 <= week <= TOTAL_WEEKS:
-        raise CheckFailed(f"Issue {number} would fall in week {week}, "
-                          f"outside weeks 1-{TOTAL_WEEKS} of {VOLUME_YEAR}")
-    day = date.fromisocalendar(VOLUME_YEAR, week, TUESDAY)
+    Raises CheckFailed for a number below 1, which no issue has."""
+    if number < 1:
+        raise CheckFailed(f"There is no issue {number}: the run starts at 1")
+    day = FIRST_RELEASE + timedelta(weeks=number - 1)
     return datetime.combine(day, RELEASE_TIME, tzinfo=LONDON)
 
 
@@ -392,12 +385,10 @@ def check_not_late(chosen, now):
     exit 75, so the workflow warns (and, on the last catch-up, fails).
     After a day, carry on quietly with the newest file there is: that
     week may have been skipped on purpose."""
-    expected = None
-    for number in range(1, LAST_ISSUE + 1):
-        if release_moment(number) > now:
-            break
-        expected = number
-    if expected is None or expected <= chosen:
+    expected = chosen
+    while release_moment(expected + 1) <= now:
+        expected += 1
+    if expected == chosen:
         return
     due = release_moment(expected)
     if now - due < LATE_WINDOW:
