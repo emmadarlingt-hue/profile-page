@@ -65,11 +65,11 @@ ISSUE_FILE = re.compile(r"(\d{3,})-([a-z0-9-]+)\.json")
 # and it goes out at 13:31 London time on that week's Tuesday.
 VOLUME_YEAR = 2026
 FIRST_ISSUE_WEEK = 31
-TOTAL_WEEKS = 52                   # the volume stops at week 52
+TOTAL_WEEKS = 53                   # 2026 has 53 ISO weeks; the volume stops there
 TUESDAY = 2                        # in ISO numbering Monday is 1
 RELEASE_TIME = clock_time(13, 31)  # the Substack send, to the minute
 LONDON = ZoneInfo("Europe/London")
-LAST_ISSUE = TOTAL_WEEKS - FIRST_ISSUE_WEEK + 1   # 22: the volume's last issue
+LAST_ISSUE = TOTAL_WEEKS - FIRST_ISSUE_WEEK + 1   # 23: the volume's last issue
 
 LATE_WINDOW = timedelta(hours=24)  # how long a missing file counts as "late"
 MAX_LISTING = 1000                 # GitHub lists at most this many files
